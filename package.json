@@ -1,0 +1,22 @@
+{
+  "name": "loyalty360",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loyalty360 - multi-tenant SaaS loyalty and rewards platform (MongoDB, Polar, Twilio)",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n db,api,web -c gray,cyan,magenta \"npm run db -w server\" \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "seed": "npm run seed -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

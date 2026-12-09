@@ -1,0 +1,15 @@
+node_modules/
+.env
+dist/
+server/.data/
+*.log
+.DS_Store
+
+# Personal-use-only fonts: never publish (the app now uses free Google Fonts)
+fonts/
+client/public/fonts/
+
+# Local secrets and data
+.env.*
+!.env.example
+*.pem
