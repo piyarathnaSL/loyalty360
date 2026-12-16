@@ -114,9 +114,12 @@ See [`docs/whatsapp-meta-setup.md`](docs/whatsapp-meta-setup.md). Set `WHATSAPP_
 
 1. Push this repo to GitHub.
 2. Render → **New Web Service** → pick the repo.
-   * Build command: `npm install && npm run build`
+   * Region: Singapore (closest to the Atlas cluster in Mumbai), instance type Free
+   * Build command: `npm install --include=dev && npm run build` (Vite is a dev package; `NODE_ENV=production` would skip it)
    * Start command: `npm start`
-   * Environment: `NODE_ENV=production` plus the variables above (`APP_URL` = your Render URL).
+   * Environment: `NODE_ENV=production`, `MONGOMS_DISABLE_POSTINSTALL=1` (skips the test database download),
+     plus the variables above (`APP_URL` = your Render URL).
+   * The free instance sleeps after 15 minutes idle; the first visit then takes about 50 seconds.
 3. The API serves the built React app, so one URL does everything.
 4. Point the Polar webhook at `https://<app>.onrender.com/api/webhooks/polar`.
 
