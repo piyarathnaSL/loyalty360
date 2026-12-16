@@ -75,7 +75,7 @@ export default function AddPointsModal({ onClose, onDone, customer: preset = nul
               {!preset && <button type="button" className="btn ghost sm" onClick={() => setCustomer(null)}>Change</button>}
             </div>
             <Field label="Bill amount (LKR)" hint={`1 point per LKR ${rate}${tier?.multiplier > 1 ? ` · ${tier.name} earns ${tier.multiplier}×` : ''}. Active campaigns are added automatically.`}>
-              <input className="input" type="number" min="1" step="any" autoFocus required value={amount}
+              <input className="input" type="number" min="1" step="any" autoFocus required value={amount} onWheel={(e) => e.currentTarget.blur()}
                 onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 2500" />
             </Field>
             {estimate > 0 && <div className="info-box">About <b>{fmt(estimate)}</b> points (before campaign bonus)</div>}

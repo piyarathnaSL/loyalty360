@@ -265,7 +265,7 @@ function AdjustModal({ id, onClose, onDone }) {
       <form className="stack" onSubmit={submit}>
         <ErrorBox error={error} />
         <Field label="Points" hint="Use a minus sign to remove points, e.g. -50">
-          <input className="input" type="number" step="1" required autoFocus value={points} onChange={(e) => setPoints(e.target.value)} />
+          <input className="input" type="number" step="1" required autoFocus value={points} onWheel={(e) => e.currentTarget.blur()} onChange={(e) => setPoints(e.target.value)} />
         </Field>
         <Field label="Reason">
           <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Compensation for late order" />

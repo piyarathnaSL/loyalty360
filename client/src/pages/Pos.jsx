@@ -12,6 +12,8 @@ import { CustomerForm } from './Customers.jsx';
 
 const QUICK_AMOUNTS = [500, 1000, 2500, 5000];
 
+// Scrolling the mouse wheel over a focused number box changes its value in most browsers,
+// so the amount boxes drop focus on wheel (a 500 bill once became 497).
 // The cashier's counter: find (or add) a member, record the bill, or redeem a reward.
 // Points are always calculated on the server; the estimate here is only a preview.
 export default function Pos() {
@@ -268,7 +270,7 @@ export default function Pos() {
                 <form className="stack" onSubmit={givePoints}>
                   <label className="pos-amount">
                     <span className="pos-amount-cur">LKR</span>
-                    <input type="number" min="1" step="any" autoFocus required value={amount} placeholder="0"
+                    <input type="number" min="1" step="any" autoFocus required value={amount} placeholder="0" onWheel={(e) => e.currentTarget.blur()}
                       onChange={(e) => setAmount(e.target.value)} aria-label="Bill amount in LKR" />
                   </label>
                   <div className="pos-chips">
@@ -283,7 +285,7 @@ export default function Pos() {
                     <div className="total"><span>Points</span><b className="num">{fmt(estimate)}</b><small>to give</small></div>
                   </div>
                   <button className="btn primary pos-go" disabled={busy || !(Number(amount) > 0) || estimate <= 0}>
-                    <Coins size={18} /> {busy ? 'Saving…' : estimate > 0 ? `Give ${fmt(estimate)} points` : `Bills under LKR ${rate} earn no points`}
+                    <Coins size={18} /> {busy ? 'Saving…' : estimate > 0 ? `Give ${fmt(estimate)} points for LKR ${fmt(Number(amount))}` : `Bills under LKR ${rate} earn no points`}
                   </button>
                 </form>
               ) : (
