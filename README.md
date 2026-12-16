@@ -5,6 +5,9 @@ Any business can sign up, get its own private workspace, and run points, tiers, 
 campaigns, a cashier point of sale, QR check-ins and a Lucky Spin, with **WhatsApp/SMS notifications (Twilio)**
 and **subscription payments (Polar sandbox)**. Data is stored in **MongoDB**.
 
+**Live demo:** https://loyalty360-server-production.up.railway.app (HTTPS, Railway + MongoDB Atlas).
+The first visit after a quiet spell takes a few seconds while the server wakes up.
+
 | Layer | Tech |
 |---|---|
 | Database | MongoDB Atlas (M0, 3-node replica set) + Mongoose; local replica set for offline work |
