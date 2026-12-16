@@ -6,7 +6,7 @@ import { useConfirm } from '../components/Confirm.jsx';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { ErrorBox, Field, Logo, Modal, Seg, Switch } from '../components/ui.jsx';
+import { ErrorBox, Field, Loading, Logo, Modal, Seg, Switch, useLoader } from '../components/ui.jsx';
 import { tierColor } from '../utils.js';
 
 const LOGOS = ['store', 'coffee', 'soup', 'pizza', 'cake', 'croissant', 'scissors', 'dumbbell', 'book', 'shirt', 'cart', 'paw', 'flower', 'gem', 'star', 'crown'];
@@ -25,12 +25,13 @@ function Section({ title, desc, children }) {
 function StaffSection({ limits }) {
   const toast = useToast();
   const confirm = useConfirm();
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', password: '' });
   const [error, setError] = useState(null);
-  const load = () => api('/settings/staff').then(setUsers).catch(() => {});
+  const load = () => api('/settings/staff').then(setUsers).catch(() => setUsers((u) => u || []));
   useEffect(() => { load(); }, []);
+  const loading = useLoader(!users);
 
   const add = async (e) => {
     e.preventDefault();
@@ -50,11 +51,11 @@ function StaffSection({ limits }) {
     toast('Staff login removed');
     load();
   };
-  const staffCount = users.filter((u) => u.role === 'staff').length;
+  const staffCount = (users || []).filter((u) => u.role === 'staff').length;
 
   return (
     <Section title="Staff logins" desc="Staff can add points, redeem rewards and manage customers. They can't delete, change settings or billing.">
-      <div className="list">
+      {loading ? <Loading state={loading} compact /> : <div className="list">
         {users.map((u) => (
           <div key={u._id} className="list-row">
             <div className="grow"><div style={{ fontWeight: 600 }}>{u.name}</div><div className="small faint">{u.email}</div></div>
@@ -62,7 +63,7 @@ function StaffSection({ limits }) {
             {u.role === 'staff' && <button className="btn sm ghost" onClick={() => remove(u)}>Remove</button>}
           </div>
         ))}
-      </div>
+      </div>}
       <div className="row between">
         <span className="small muted">{staffCount} of {limits.staff == null ? '∞' : limits.staff} staff logins used</span>
         <button className="btn sm" onClick={() => setAdding(true)}>+ Add staff</button>
@@ -157,6 +158,10 @@ export default function Settings() {
       { enableHighAccuracy: true, timeout: 15000 },
     );
   };
+
+  // nothing to fetch for the form itself, but the section still opens with its own loader
+  const loading = useLoader(false, { hold: true });
+  if (loading) return <Loading state={loading} />;
 
   const s = form.settings;
   const lat = Number(form.loc.lat);

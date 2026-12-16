@@ -4,7 +4,8 @@ import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { Avatar, CoinRain, ErrorBox, IconBox, Loading, TierBadge } from '../components/ui.jsx';
+import { Avatar, CoinRain, ErrorBox, IconBox, Loading, TierBadge, useLoader } from '../components/ui.jsx';
+import { posBurst } from '../fx/spatial.js';
 import { useRealtime } from '../realtime.js';
 import { displayPhone, fmt, lkr, tierColor, timeAgo, txLabel } from '../utils.js';
 import { LoyaltyCard } from './CustomerDetail.jsx';
@@ -12,8 +13,6 @@ import { CustomerForm } from './Customers.jsx';
 
 const QUICK_AMOUNTS = [500, 1000, 2500, 5000];
 
-// Scrolling the mouse wheel over a focused number box changes its value in most browsers,
-// so the amount boxes drop focus on wheel (a 500 bill once became 497).
 // The cashier's counter: find (or add) a member, record the bill, or redeem a reward.
 // Points are always calculated on the server; the estimate here is only a preview.
 export default function Pos() {
@@ -90,7 +89,8 @@ export default function Pos() {
     setError(null);
     try {
       const r = await api(`/customers/${c._id}/purchase`, { method: 'POST', body: { amountLkr: Number(amount) } });
-      setDone({ kind: 'purchase', name: c.name, points: r.points, amount: Number(amount), balance: r.customer.pointsBalance, upgradedTo: r.upgradedTo, campaign: r.campaign });
+      setDone({ at: Date.now(), kind: 'purchase', name: c.name, points: r.points, amount: Number(amount), balance: r.customer.pointsBalance, upgradedTo: r.upgradedTo, campaign: r.campaign });
+      posBurst();
       celebrate();
       reset();
       loadToday();
@@ -126,7 +126,8 @@ export default function Pos() {
     if (!ok) return;
     try {
       const r = await api(`/customers/${c._id}/redeem`, { method: 'POST', body: { rewardId: reward._id } });
-      setDone({ kind: 'redeem', name: c.name, reward: reward.name, points: reward.pointsCost, balance: r.customer.pointsBalance });
+      setDone({ at: Date.now(), kind: 'redeem', name: c.name, reward: reward.name, points: reward.pointsCost, balance: r.customer.pointsBalance });
+      posBurst();
       celebrate();
       reset();
       loadToday();
@@ -143,7 +144,9 @@ export default function Pos() {
     loadToday();
   };
 
-  if (!tenant) return <Loading />;
+  // the till opens at once, but still shows its own loader on arrival (its lists load meanwhile)
+  const loading = useLoader(!tenant, { hold: true });
+  if (loading) return <Loading state={loading} />;
   const shift = today?.shift;
 
   return (
@@ -169,8 +172,15 @@ export default function Pos() {
       <div className="pos-grid">
         <section className="stack">
           {done && (
-            <div className={`pos-receipt ${done.kind}`}>
-              <div className="pos-receipt-ico"><Check size={22} strokeWidth={2.6} /></div>
+            // keyed per transaction, so the coin burst (and tier-up pulse) replays for every sale
+            <div key={done.at} className={`pos-receipt ${done.kind} ${done.upgradedTo ? 'tier-up' : ''}`}>
+              <div className="pos-receipt-ico">
+                <Check size={22} strokeWidth={2.6} />
+                <span className="pos-burst" aria-hidden="true">
+                  <span className="pos-burst-ring" />
+                  {Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--a': `${i * 36}deg`, '--d': `${(i % 3) * 40}ms` }} />)}
+                </span>
+              </div>
               <div className="grow">
                 {done.kind === 'purchase' ? (
                   <>

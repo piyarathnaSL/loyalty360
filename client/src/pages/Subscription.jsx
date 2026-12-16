@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { CoinRain, ErrorBox, Field, Loading, Modal } from '../components/ui.jsx';
+import { CoinRain, ErrorBox, Field, Loading, Modal, useLoader } from '../components/ui.jsx';
 import { date, dateTime, fmt, lkr, money } from '../utils.js';
 import { useConfirm } from '../components/Confirm.jsx';
 
@@ -133,8 +133,9 @@ export default function Subscription() {
     }
   };
 
+  const loading = useLoader(!data);
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
   const { tenant, usage, limits, payments } = data;
 
   const meter = (label, used, limit) => {

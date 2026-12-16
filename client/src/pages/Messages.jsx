@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { ErrorBox, Loading } from '../components/ui.jsx';
+import { ErrorBox, Loading, useLoader } from '../components/ui.jsx';
 import { dateTime, displayPhone, fmt, formatPhoneInput } from '../utils.js';
 
 const STATUS = { sent: 'green', delivered: 'green', read: 'gold', failed: 'red', demo: 'cyan', skipped: 'amber' };
@@ -46,8 +46,9 @@ export default function Messages() {
     return () => clearInterval(t);
   }, []);
 
+  const loading = useLoader(!data);
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
   const { usage } = data;
   const live = data.mode === 'live' && data.provider;
   const pct = usage.limit ? Math.min(100, Math.round((usage.sent / usage.limit) * 100)) : 0;

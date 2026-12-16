@@ -8,7 +8,7 @@ import MemberTree from '../components/MemberTree.jsx';
 import PointsFlow, { FlowGauge } from '../components/PointsFlow.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useRealtime } from '../realtime.js';
-import { Avatar, Change, CountUp, ErrorBox, IconBox, Loading, Seg, TierBadge } from '../components/ui.jsx';
+import { Avatar, Change, CountUp, ErrorBox, IconBox, Loading, Seg, TierBadge, useLoader } from '../components/ui.jsx';
 import { date, fmt, tierColor, timeAgo, txLabel } from '../utils.js';
 
 const STATS = [
@@ -244,7 +244,10 @@ export default function Dashboard() {
   const introSpace = useRef(null);
   const dockWrap = useRef(null);
   const heroCard = useRef(null);
-  const ready = Boolean(data);
+  // the loader stays up a moment after the data arrives (useLoader), so the hero is only in
+  // the page, and measurable, once that's done
+  const loading = useLoader(!data);
+  const ready = Boolean(data) && !loading;
   useEffect(() => {
     const root = dashRoot.current;
     const space = introSpace.current;
@@ -340,7 +343,7 @@ export default function Dashboard() {
   };
 
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
 
   const totalTier = data.tiers.reduce((s, t) => s + t.count, 0) || 1;
   const inSum = data.chart.reduce((s, d) => s + d.issued, 0);

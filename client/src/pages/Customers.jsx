@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { Avatar, ErrorBox, Field, Loading, Modal, Switch, TierBadge, tierKind } from '../components/ui.jsx';
+import { Avatar, ErrorBox, Field, Loading, Modal, Switch, TierBadge, tierKind, useLoader } from '../components/ui.jsx';
 import { date, displayPhone, fmt, formatPhoneInput } from '../utils.js';
 
 export function CustomerForm({ initial = {}, onSubmit, onClose, title, submitLabel }) {
@@ -153,6 +153,7 @@ export default function Customers() {
   const limit = tenant.limits.customers;
   const ranked = sort === 'points' || sort === 'lifetime';
 
+  const loading = useLoader(!data);
   return (
     <div className="stack-lg">
       <div className="page-head">
@@ -187,7 +188,7 @@ export default function Customers() {
           </div>
         </div>
         <ErrorBox error={error} />
-        {!data ? <Loading /> : (
+        {loading ? <Loading state={loading} /> : (
           <>
             {view === 'cards' ? (
               <div className="member-grid" key={`g${page}${sort}${tier}`}>

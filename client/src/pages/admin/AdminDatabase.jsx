@@ -2,7 +2,7 @@ import { Activity, Clock, Cpu, Database, HardDrive, Layers, Plug, RefreshCw, Ser
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { PipelinePanel } from '../../components/PipelineView.jsx';
-import { ErrorBox, Loading } from '../../components/ui.jsx';
+import { ErrorBox, Loading, useLoader } from '../../components/ui.jsx';
 import { fmt, timeAgo } from '../../utils.js';
 
 const bytes = (n) => {
@@ -97,8 +97,9 @@ export default function AdminDatabase() {
   }, []);
   useEffect(load, [load]);
 
+  const loading = useLoader(!data);
   if (error && !data) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
 
   const { server, realtime, collections, plans } = data;
   const totals = collections.reduce((t, c) => ({ docs: t.docs + c.count, size: t.size + c.size, index: t.index + c.indexSize, n: t.n + c.indexes.length }), { docs: 0, size: 0, index: 0, n: 0 });

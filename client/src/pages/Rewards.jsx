@@ -5,7 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { ICON_NAMES } from '../components/Icon.jsx';
 import RewardGlyph from '../components/RewardGlyph.jsx';
-import { ErrorBox, Field, IconBox, Loading, Modal, Switch } from '../components/ui.jsx';
+import { ErrorBox, Field, IconBox, Loading, Modal, Switch, useLoader } from '../components/ui.jsx';
 import { fmt } from '../utils.js';
 import { useConfirm } from '../components/Confirm.jsx';
 
@@ -112,6 +112,7 @@ export default function Rewards() {
     }
   };
 
+  const loading = useLoader(!rewards);
   return (
     <div className="stack-lg">
       <div className="page-head">
@@ -119,7 +120,7 @@ export default function Rewards() {
         <button className="btn primary" onClick={() => setEditing('new')}><Plus size={16} /> New reward</button>
       </div>
       <ErrorBox error={error} />
-      {!rewards ? <Loading /> : (
+      {loading ? <Loading state={loading} /> : (
         <div className="grid g3">
           {rewards.map((r) => (
             <div key={r._id} className="card stack" style={{ opacity: r.active ? 1 : 0.6 }}>

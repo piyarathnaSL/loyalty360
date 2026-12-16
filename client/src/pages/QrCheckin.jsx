@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { Logo } from '../components/ui.jsx';
+import { Loading, Logo, useLoader } from '../components/ui.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
 
 export default function QrCheckin() {
@@ -29,6 +29,10 @@ export default function QrCheckin() {
   const copy = (text) => {
     navigator.clipboard?.writeText(text).then(() => toast('Link copied'));
   };
+
+  // the code is drawn in the browser, so nothing to wait for; the section still opens with its loader
+  const loading = useLoader(false, { hold: true });
+  if (loading) return <Loading state={loading} />;
 
   return (
     <div className="stack-lg">

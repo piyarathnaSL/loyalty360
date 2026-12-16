@@ -2,6 +2,7 @@ import { ArrowDownRight, ArrowUpRight, Award, Crown, Gem, Minus, X } from 'lucid
 import { useEffect, useState } from 'react';
 import { fmt, tierColor } from '../utils.js';
 import BrandGlyph, { GLYPHS } from './BrandGlyph.jsx';
+import CategoryLoader, { useLoader } from './CategoryLoader.jsx';
 import Icon, { ICONS } from './Icon.jsx';
 import RewardGlyph from './RewardGlyph.jsx';
 
@@ -103,13 +104,12 @@ export function Change({ value }) {
   );
 }
 
-export function Loading() {
-  return (
-    <div style={{ display: 'grid', placeItems: 'center', padding: 60 }}>
-      <div className="spinner" />
-    </div>
-  );
+// The section's own loading animation (components/CategoryLoader.jsx); pages gate it with
+// useLoader so it shows for a moment and fades out instead of flashing
+export function Loading(props) {
+  return <CategoryLoader {...props} />;
 }
+export { useLoader };
 
 export function ErrorBox({ error }) {
   if (!error) return null;

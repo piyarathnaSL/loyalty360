@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { PipelinePanel } from '../../components/PipelineView.jsx';
 import { useToast } from '../../components/Toast.jsx';
-import { ErrorBox, Loading, Logo, Seg } from '../../components/ui.jsx';
+import { ErrorBox, Loading, Logo, Seg, useLoader } from '../../components/ui.jsx';
 import { RATING_WORDS, Stars } from '../Feedback.jsx';
 import { date, fmt } from '../../utils.js';
 
@@ -52,8 +52,9 @@ export default function AdminReviews() {
   }, []);
   useEffect(load, [load]);
 
+  const loading = useLoader(!data);
   if (error && !data) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
 
   const { summary, stars, items } = data;
   const maxStar = Math.max(1, ...stars.map((s) => s.count));

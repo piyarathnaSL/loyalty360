@@ -2,7 +2,7 @@ import { Play } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { api } from '../../api.js';
 import { useToast } from '../../components/Toast.jsx';
-import { ErrorBox, Loading, Logo } from '../../components/ui.jsx';
+import { ErrorBox, Loading, Logo, useLoader } from '../../components/ui.jsx';
 import { date, fmt, money } from '../../utils.js';
 import { useConfirm } from '../../components/Confirm.jsx';
 
@@ -39,8 +39,9 @@ export default function AdminTenants() {
     }
   };
 
+  const loading = useLoader(!list);
   if (error) return <ErrorBox error={error} />;
-  if (!list) return <Loading />;
+  if (loading) return <Loading state={loading} />;
   const shown = list.filter((t) => `${t.name} ${t.ownerEmail} ${t.slug}`.toLowerCase().includes(q.toLowerCase()));
 
   return (

@@ -2,7 +2,7 @@ import { CheckCircle2, MessageSquareHeart, Pencil, Send, Star } from 'lucide-rea
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { ErrorBox, Field, Loading, Switch } from '../components/ui.jsx';
+import { ErrorBox, Field, Loading, Switch, useLoader } from '../components/ui.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { date } from '../utils.js';
 
@@ -65,8 +65,9 @@ export default function Feedback() {
       .catch(setError);
   }, []);
 
+  const loading = useLoader(!state);
   if (error && !state) return <ErrorBox error={error} />;
-  if (!state) return <Loading />;
+  if (loading) return <Loading state={loading} />;
 
   const submit = async (e) => {
     e.preventDefault();

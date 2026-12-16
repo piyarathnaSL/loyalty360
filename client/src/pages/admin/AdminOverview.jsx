@@ -2,7 +2,7 @@ import { Building2, Star, Users, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api.js';
-import { ErrorBox, Loading } from '../../components/ui.jsx';
+import { ErrorBox, Loading, useLoader } from '../../components/ui.jsx';
 import { dateTime, fmt, lkr, money } from '../../utils.js';
 
 const PLAN_COLORS = { free: '#52525b', starter: '#a1a1aa', pro: '#fde68a', business: '#eab308' };
@@ -13,8 +13,9 @@ export default function AdminOverview() {
   const [error, setError] = useState(null);
   useEffect(() => { api('/admin/overview').then(setData).catch(setError); }, []);
 
+  const loading = useLoader(!data);
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
 
   const cards = [
     { label: 'Total businesses', value: fmt(data.businesses), sub: `${data.activeBusinesses} active`, Icon: Building2 },

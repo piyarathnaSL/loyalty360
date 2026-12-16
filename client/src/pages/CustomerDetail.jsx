@@ -1,32 +1,115 @@
 import { ArrowLeft, ArrowRight, Gift, Hourglass, Plus } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import AddPointsModal from '../components/AddPointsModal.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { CoinRain, ErrorBox, Field, IconBox, Loading, Modal, TierBadge } from '../components/ui.jsx';
+import { CoinRain, ErrorBox, Field, IconBox, Loading, Modal, TierBadge, useLoader } from '../components/ui.jsx';
 import { date, dateTime, displayPhone, fmt, lkr, tierColor, txLabel } from '../utils.js';
 import { CustomerForm } from './Customers.jsx';
 import { useConfirm } from '../components/Confirm.jsx';
+import { finePointer, reducedMotion } from '../fx/env.js';
 
-export function LoyaltyCard({ name, tier, points, tenant, sub }) {
-  const color = tenant.branding?.color || '#ca8a04';
+// Tilts the card towards the pointer, or with the phone's own tilt on touch screens, and moves
+// the foil and glare with it (CSS vars --rx/--ry/--gx/--gy, fx.css). Off with reduced motion.
+function useHoloTilt() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reducedMotion()) return undefined;
+    let raf = 0;
+    let at = { x: 0, y: 0 };
+    const apply = () => {
+      raf = 0;
+      el.style.setProperty('--rx', `${(-at.y * 14).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${(at.x * 18).toFixed(2)}deg`);
+      el.style.setProperty('--gx', `${(50 + at.x * 100).toFixed(1)}%`);
+      el.style.setProperty('--gy', `${(50 + at.y * 100).toFixed(1)}%`);
+    };
+    const queue = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+    const onMove = (e) => {
+      const r = el.getBoundingClientRect();
+      at = { x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 };
+      el.classList.add('tilting');
+      queue();
+    };
+    const onLeave = () => {
+      at = { x: 0, y: 0 };
+      el.classList.remove('tilting');
+      queue();
+    };
+    const clamp = (v) => Math.max(-0.5, Math.min(0.5, v));
+    // phone held at ~45° is level; Android sends this freely (iOS needs a permission we don't ask for)
+    const onTilt = (e) => {
+      if (e.beta == null) return;
+      at = { x: clamp((e.gamma || 0) / 40), y: clamp((e.beta - 45) / 40) };
+      queue();
+    };
+    const gyro = !finePointer() && 'DeviceOrientationEvent' in window;
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    if (gyro) window.addEventListener('deviceorientation', onTilt);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+      if (gyro) window.removeEventListener('deviceorientation', onTilt);
+    };
+  }, []);
+  return ref;
+}
+
+// circular progress towards the next reward, drawn in from empty
+function PointsRing({ percent, label }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, percent));
   return (
-    <div className="loyalty-card" style={{ background: `radial-gradient(circle at 0% 0%, ${color}66, transparent 60%), linear-gradient(135deg, #1c1917, #0a0a0a 70%)` }}>
-      <div className="row between chip">
-        <div style={{ fontWeight: 800 }}>{tenant.name}</div>
-        <span className="badge" style={{ background: 'rgba(0,0,0,.35)', color: tierColor(tenant.tiers, tier), border: '1px solid currentColor' }}>
-          {tier}
-        </span>
-      </div>
-      <div className="chip">
-        <div className="small" style={{ opacity: 0.8 }}>Points balance</div>
-        <div className="pts">{fmt(points)}</div>
-      </div>
-      <div className="row between chip small" style={{ opacity: 0.9 }}>
-        <span style={{ fontWeight: 700 }}>{name}</span>
-        <span>{sub}</span>
+    <div className="lc-ring" title={label}>
+      <svg viewBox="0 0 56 56" aria-hidden="true">
+        <circle className="lc-ring-track" cx="28" cy="28" r={r} />
+        <circle className="lc-ring-fill" cx="28" cy="28" r={r} strokeDasharray={c} style={{ '--c': c, '--off': c * (1 - p) }} />
+      </svg>
+      <b>{Math.round(p * 100)}%</b>
+    </div>
+  );
+}
+
+// The member's card: a holographic obsidian-and-gold VIP pass. `ring` ({ percent, label })
+// adds the progress ring to the next reward (the customer's own pages).
+export function LoyaltyCard({ name, tier, points, tenant, sub, ring }) {
+  const color = tenant.branding?.color || '#ca8a04';
+  const tilt = useHoloTilt();
+  return (
+    <div className="lc-stage">
+      <div ref={tilt} className="loyalty-card holo" style={{ background: `radial-gradient(circle at 0% 0%, ${color}66, transparent 60%), linear-gradient(135deg, #1c1917, #0a0a0a 70%)` }}>
+        <span className="lc-foil" aria-hidden="true" />
+        <span className="lc-glare" aria-hidden="true" />
+        <div className="row between chip">
+          <div style={{ fontWeight: 800 }}>{tenant.name}</div>
+          <span className="badge lc-tier" style={{ background: 'rgba(0,0,0,.35)', color: tierColor(tenant.tiers, tier), border: '1px solid currentColor' }}>
+            {tier}
+          </span>
+        </div>
+        <div className="row between chip" style={{ alignItems: 'flex-end' }}>
+          <div>
+            <div className="small" style={{ opacity: 0.8 }}>Points balance</div>
+            <div className="pts">{fmt(points)}</div>
+          </div>
+          {ring && (
+            <div className="lc-next">
+              <PointsRing percent={ring.percent} label={ring.label} />
+              <span>{ring.label}</span>
+            </div>
+          )}
+        </div>
+        <div className="row between chip small" style={{ opacity: 0.9 }}>
+          <span style={{ fontWeight: 700 }}>{name}</span>
+          <span>{sub}</span>
+        </div>
       </div>
     </div>
   );
@@ -106,8 +189,9 @@ export default function CustomerDetail() {
     }
   };
 
+  const loading = useLoader(!data);
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
   const { customer: c, progress, history, redemptions, rewards, expiring } = data;
 
   return (

@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { PipelinePanel } from '../components/PipelineView.jsx';
-import { Avatar, CountUp, ErrorBox, Loading, Seg, TierBadge } from '../components/ui.jsx';
+import { Avatar, CountUp, ErrorBox, Loading, Seg, TierBadge, useLoader } from '../components/ui.jsx';
 import { fmt, lkr } from '../utils.js';
 
 // What each RFM segment means and what to do about it
@@ -332,8 +332,9 @@ export default function Insights() {
     return { visits, earned, champs, risk };
   }, [data]);
 
+  const loading = useLoader(!data);
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading />;
+  if (loading) return <Loading state={loading} />;
 
   return (
     <div className={`stack-lg insights ${busy ? 'busy' : ''}`}>

@@ -1,7 +1,7 @@
-import { Quote, Rocket, ShieldCheck, Star, Store } from 'lucide-react';
+import { ArrowRight, Clapperboard, Quote, Rocket, ShieldCheck, Star, Store } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Brand } from '../components/Layout.jsx';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { REPLAY_INTRO_EVENT } from '../components/Intro.jsx';
+import { Link, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorBox, Field, Logo } from '../components/ui.jsx';
@@ -48,10 +48,107 @@ function Testimonials() {
   );
 }
 
+// Gold-edged glass pill in the top-right corner that plays the intro again (components/Intro.jsx)
+const replayStyle = (lit) => ({
+  position: 'absolute',
+  top: 20,
+  right: 20,
+  zIndex: 5,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '8px 16px',
+  borderRadius: 999,
+  font: 'inherit',
+  fontSize: 12.5,
+  fontWeight: 600,
+  letterSpacing: '0.04em',
+  color: lit ? '#fff3c4' : '#e9d9a8',
+  cursor: 'pointer',
+  background: lit
+    ? 'linear-gradient(180deg, rgba(234, 179, 8, 0.2), rgba(24, 24, 27, 0.55))'
+    : 'linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(24, 24, 27, 0.45))',
+  border: `1px solid ${lit ? 'rgba(250, 204, 21, 0.6)' : 'rgba(234, 179, 8, 0.28)'}`,
+  boxShadow: lit
+    ? 'inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px -12px rgba(234, 179, 8, 0.7)'
+    : 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 24px -14px rgba(0, 0, 0, 0.9)',
+  backdropFilter: 'blur(12px) saturate(1.3)',
+  WebkitBackdropFilter: 'blur(12px) saturate(1.3)',
+  transform: lit ? 'translateY(-1px)' : 'none',
+  transition: 'color 0.25s, background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.3s',
+});
+
+export function ReplayIntroButton() {
+  const [lit, setLit] = useState(false);
+  return (
+    <button
+      type="button"
+      style={replayStyle(lit)}
+      onMouseEnter={() => setLit(true)}
+      onMouseLeave={() => setLit(false)}
+      onFocus={() => setLit(true)}
+      onBlur={() => setLit(false)}
+      onClick={() => window.dispatchEvent(new Event(REPLAY_INTRO_EVENT))}
+    >
+      <Clapperboard size={15} color="#facc15" />
+      Replay 3D Intro
+    </button>
+  );
+}
+
+// Floating emblem crest above the auth card
+export function AuthCrest() {
+  return (
+    <div className="auth-crest" aria-hidden="true">
+      <span className="auth-crest-ring" />
+      <img src="/brand/logo-mark.png" alt="" />
+    </div>
+  );
+}
+
+// Segmented "Log in | Create account" pill at the top of both auth cards. The gold thumb
+// slides across when you switch (it remembers which tab you came from).
+let lastAuthTab = null;
+export function AuthSwitch({ active }) {
+  const [from] = useState(() => lastAuthTab);
+  useEffect(() => {
+    lastAuthTab = active;
+  }, [active]);
+  const slide = from && from !== active;
+  return (
+    <nav className={`auth-switch ${slide ? 'slide' : ''}`} data-on={active} aria-label="Log in or create an account">
+      <span className="auth-switch-thumb" aria-hidden="true" />
+      <Link to="/login" className={active === 'login' ? 'on' : ''} aria-current={active === 'login' ? 'page' : undefined}>
+        Log in
+      </Link>
+      <Link to="/signup" className={active === 'signup' ? 'on' : ''} aria-current={active === 'signup' ? 'page' : undefined}>
+        Create account
+      </Link>
+    </nav>
+  );
+}
+
+// The shared frame for /login and /signup (a layout route in App.jsx): the Replay button and the
+// left hero stay mounted while you switch tabs, and only the form column (the <Outlet />) swaps.
+// The 3D vortex lives in Backdrop.jsx, outside the routes, so it keeps spinning throughout.
+export function AuthLayout() {
+  return (
+    <div className="auth-wrap" style={{ position: 'relative' }}>
+      <ReplayIntroButton />
+      <AuthHero />
+      <Outlet />
+    </div>
+  );
+}
+
 export function AuthHero() {
   return (
     <div className="auth-hero">
-      <Brand style={{ padding: 0 }} />
+      {/* typographic wordmark only: the 3D emblem in the vortex is the hero mark */}
+      <div className="auth-wordmark" aria-label="Loyalty360">
+        <span aria-hidden="true">LOYALTY</span>
+        <b aria-hidden="true">360</b>
+      </div>
       <div>
         <h1>
           Turn every visit into <span>a reason to return.</span>
@@ -59,7 +156,7 @@ export function AuthHero() {
         <p className="muted" style={{ marginTop: 14, fontSize: 16, maxWidth: 460 }}>
           Points, tiers, rewards and campaigns for your business, with WhatsApp & SMS updates and QR check-ins.
         </p>
-        <p className="faint small" style={{ marginTop: 22 }}>Built with MongoDB · Polar · Twilio</p>
+        <p className="faint small" style={{ marginTop: 22 }}>Built with MongoDB · Polar · WhatsApp</p>
         <Testimonials />
       </div>
     </div>
@@ -91,48 +188,49 @@ export default function Login() {
   };
 
   return (
-    <div className="auth-wrap">
-      <AuthHero />
-      <div className="auth-form">
-        <form className="card stack-lg" onSubmit={submit}>
-          <div>
-            <h1>Welcome back</h1>
-            <p className="muted" style={{ marginTop: 6 }}>Log in to your loyalty dashboard.</p>
+    <div className="auth-form" data-lenis-prevent>
+      <form className="card stack-lg auth-card" onSubmit={submit} data-tilt="4">
+        <AuthCrest />
+        <AuthSwitch active="login" />
+        <div>
+          <h1>Welcome back</h1>
+          <p className="muted" style={{ marginTop: 6 }}>Log in to your loyalty dashboard.</p>
+        </div>
+        <div>
+          <div className="small muted" style={{ marginBottom: 8, fontWeight: 600 }}>Try a demo account</div>
+          <div className="demo-btns">
+            {DEMOS.map((d) => (
+              <button
+                key={d.email}
+                type="button"
+                className={`btn ${form.email === d.email ? 'on' : ''}`}
+                aria-pressed={form.email === d.email}
+                onClick={() => setForm({ email: d.email, password: d.password })}
+              >
+                <d.Icon size={18} />
+                {d.label}
+              </button>
+            ))}
           </div>
-          <div>
-            <div className="small muted" style={{ marginBottom: 8, fontWeight: 600 }}>Try a demo account</div>
-            <div className="demo-btns">
-              {DEMOS.map((d) => (
-                <button
-                  key={d.email}
-                  type="button"
-                  className="btn"
-                  onClick={() => setForm({ email: d.email, password: d.password })}
-                >
-                  <d.Icon size={18} />
-                  {d.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <ErrorBox error={error} />
-          <Field label="Email">
-            <input className="input" type="email" autoComplete="email" required value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </Field>
-          <Field label="Password">
-            <input className="input" type="password" autoComplete="current-password" required value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })} />
-          </Field>
-          <button className="btn primary lg block" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-          <p className="muted" style={{ textAlign: 'center' }}>
-            New business? <Link to="/signup">Create your free workspace</Link>
-          </p>
-          <p className="small faint" style={{ textAlign: 'center', marginTop: -6 }}>
-            Collecting points? <Link to="/stores">Find stores near you</Link>
-          </p>
-        </form>
-      </div>
+        </div>
+        <ErrorBox error={error} />
+        <Field label="Email">
+          <input className="input" type="email" autoComplete="email" required value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </Field>
+        <Field label="Password">
+          <input className="input" type="password" autoComplete="current-password" required value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </Field>
+        <button className={`btn primary lg block auth-cta ${busy ? 'busy' : ''}`} disabled={busy}>
+          {busy ? <span className="auth-cta-spin" aria-hidden="true" /> : null}
+          {busy ? 'Logging in…' : 'Log in'}
+          {!busy && <ArrowRight size={17} className="auth-cta-arrow" />}
+        </button>
+        <p className="small faint" style={{ textAlign: 'center' }}>
+          Collecting points? <Link to="/stores">Find stores near you</Link>
+        </p>
+      </form>
     </div>
   );
 }

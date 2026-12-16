@@ -5,11 +5,18 @@ import { ErrorBox, IconBox, Loading, Logo } from '../../components/ui.jsx';
 import { date, fmt, formatPhoneInput, timeAgo, txLabel } from '../../utils.js';
 import { LoyaltyCard } from '../CustomerDetail.jsx';
 
+// the ring on the card: progress to the cheapest reward still out of reach
+function nextRewardRing(member) {
+  const next = member.rewards.filter((r) => r.pointsCost > member.points).sort((a, b) => a.pointsCost - b.pointsCost)[0];
+  if (next) return { percent: member.points / next.pointsCost, label: `${fmt(next.pointsCost - member.points)} pts to ${next.name}` };
+  return member.rewards.length ? { percent: 1, label: 'A reward is ready to claim' } : null;
+}
+
 export function MemberView({ business, member }) {
   const p = member.progress;
   return (
     <div className="stack">
-      <LoyaltyCard name={member.name} tier={member.tier} points={member.points} tenant={business}
+      <LoyaltyCard name={member.name} tier={member.tier} points={member.points} tenant={business} ring={nextRewardRing(member)}
         sub={`since ${new Date(member.memberSince).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}`} />
       <div className="card stack">
         <div className="row between"><b>Tier progress</b><span className="small muted">{fmt(member.lifetimePoints)} lifetime pts</span></div>

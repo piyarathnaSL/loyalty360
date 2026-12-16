@@ -5,7 +5,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useToast } from '../components/Toast.jsx';
-import { ErrorBox, Field, Loading, Modal, Seg } from '../components/ui.jsx';
+import { ErrorBox, Field, Loading, Modal, Seg, useLoader } from '../components/ui.jsx';
 import { dateTime, fmt } from '../utils.js';
 import { useConfirm } from '../components/Confirm.jsx';
 
@@ -138,6 +138,7 @@ export default function Campaigns() {
     }
   };
 
+  const loading = useLoader(!list);
   return (
     <div className="stack-lg">
       <div className="page-head">
@@ -145,7 +146,7 @@ export default function Campaigns() {
         <button className="btn primary" onClick={() => setCreating(true)}><Plus size={16} /> New campaign</button>
       </div>
       <ErrorBox error={error} />
-      {!list ? <Loading /> : (
+      {loading ? <Loading state={loading} /> : (
         <div className="grid g2">
           {list.map((c) => {
             const [color, label] = STATUS[c.status];
