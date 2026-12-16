@@ -39,6 +39,16 @@ Open **http://localhost:5173** and click a demo button on the login page.
 
 These are demo-only accounts created by `server/src/seed.js`.
 
+### Tests
+
+```bash
+npm test
+```
+
+20 end-to-end tests start a throwaway in-memory MongoDB replica set, run the real API on it and call it over HTTP
+(Atlas is never touched): the points formula, oldest-points-first redeeming, all-or-nothing transactions,
+the ledger matching the balance, tenant isolation, cashier/owner roles and the WhatsApp delivery-status webhook.
+
 ### Copy the local database to Atlas
 
 Put the Atlas address in `ATLAS_URI` in `server/.env`, then:
@@ -240,6 +250,7 @@ loyalty360/
 
 ## Docs for the viva
 
+* [`docs/demo-script.md`](docs/demo-script.md): the 5-minute demo, click by click.
 * [`docs/code-map.md`](docs/code-map.md): which file and line answers each question.
 * [`docs/mongosh-viva.md`](docs/mongosh-viva.md): mongosh commands to run live against Atlas.
 * [`docs/viva-questions.md`](docs/viva-questions.md): likely questions with short answers.

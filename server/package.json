@@ -9,7 +9,8 @@
     "start": "node src/index.js",
     "db": "node scripts/local-db.js",
     "seed": "node src/seed.js --reset",
-    "copy-to-atlas": "node scripts/copy-to-atlas.js"
+    "copy-to-atlas": "node scripts/copy-to-atlas.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
