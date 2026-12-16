@@ -97,14 +97,18 @@ export function verifyWebhook(rawBody, headers) {
   if (!id || !timestamp || !signatures) return false;
   if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
 
-  // Polar's SDK base64-encodes the secret and Standard Webhooks decodes it again,
-  // so the HMAC key is simply the secret's UTF-8 bytes.
-  const key = Buffer.from(secret, 'utf8');
-  const expected = crypto.createHmac('sha256', key).update(`${id}.${timestamp}.${rawBody}`).digest();
+  // Two key formats are in use:
+  // 1. Polar's SDK: the HMAC key is the secret's UTF-8 bytes, as shown in the dashboard.
+  // 2. Standard Webhooks "whsec_<base64>": the key is the base64 part, decoded.
+  // Accept a signature made with either key.
+  const keys = [Buffer.from(secret, 'utf8')];
+  if (secret.startsWith('whsec_')) keys.push(Buffer.from(secret.slice(6), 'base64'));
+  const signed = `${id}.${timestamp}.${rawBody}`;
+  const expected = keys.map((key) => crypto.createHmac('sha256', key).update(signed).digest());
   return signatures.split(' ').some((part) => {
     const [version, sig] = part.split(',');
     if (version !== 'v1' || !sig) return false;
     const given = Buffer.from(sig, 'base64');
-    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+    return expected.some((e) => given.length === e.length && crypto.timingSafeEqual(given, e));
   });
 }
