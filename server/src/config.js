@@ -39,10 +39,31 @@ export const config = {
     smsFrom: process.env.TWILIO_SMS_FROM || '',
     whatsappFrom: whatsappFrom.startsWith('whatsapp:') ? whatsappFrom : `whatsapp:${whatsappFrom}`,
   },
+  // Meta WhatsApp Cloud API (free test number, works from Sri Lanka where Twilio has no free trial)
+  meta: {
+    token: process.env.WHATSAPP_TOKEN || '',
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
+    apiVersion: process.env.WHATSAPP_API_VERSION || 'v25.0',
+    verifyToken: process.env.WHATSAPP_VERIFY_TOKEN || '',
+    appSecret: process.env.WHATSAPP_APP_SECRET || '',
+    // Pre-approved template used for test messages: it reaches a registered phone even
+    // outside the 24-hour window. Meta's sample template is hello_world (en_US).
+    testTemplate: process.env.WHATSAPP_TEST_TEMPLATE || 'hello_world',
+    testTemplateLang: process.env.WHATSAPP_TEST_TEMPLATE_LANG || 'en_US',
+  },
 };
 
 export const polarConfigured = () => Boolean(config.polar.accessToken);
 export const twilioConfigured = () => Boolean(config.twilio.accountSid && config.twilio.authToken);
+export const metaConfigured = () => Boolean(config.meta.token && config.meta.phoneNumberId);
+
+// Which service actually delivers a message on this channel. WhatsApp prefers Meta, falls back to Twilio;
+// SMS needs Twilio. null = nothing configured, so messages are only logged (demo).
+export function providerFor(channel) {
+  if (channel === 'whatsapp' && metaConfigured()) return 'meta';
+  if (twilioConfigured() && (channel === 'whatsapp' || config.twilio.smsFrom)) return 'twilio';
+  return null;
+}
 
 // Plan limits. null = unlimited. price is LKR per month (must match the Polar products).
 export const CURRENCY = 'lkr';

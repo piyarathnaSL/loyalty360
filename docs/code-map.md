@@ -91,3 +91,13 @@ Tip: open VS Code on the `loyalty360` folder before the viva starts. If two of y
 3. **The queries:** [mongosh-viva.md](mongosh-viva.md), which you can paste into mongosh or into Atlas's built-in shell.
 
 Line numbers are correct as of 9 Dec 2026. If the code changes, check them again.
+
+## WhatsApp (Meta) and delivery status
+
+| Question | File | What to point at |
+|---|---|---|
+| Which service sends a message? | `server/src/config.js` | `providerFor(channel)`: Meta for WhatsApp, then Twilio, else demo |
+| How is it sent? | `server/src/services/messaging.js` | `sendViaMeta()` posts to `graph.facebook.com/.../messages` |
+| Why did a message fail? | `server/src/services/messaging.js` | `metaError()` turns Meta codes (131047, 131030, 190) into plain English |
+| How do we know it was delivered or read? | `server/src/routes/webhooks.js` | `/whatsapp`: HMAC signature check, `STATUS_RANK` so statuses only move forward |
+

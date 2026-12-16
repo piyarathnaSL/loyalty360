@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { twilioConfigured } from '../config.js';
+import { providerFor } from '../config.js';
 import { Message } from '../models/index.js';
 import { planOf } from '../services/limits.js';
 import { notify } from '../services/messaging.js';
@@ -22,7 +22,8 @@ router.get('/', async (req, res) => {
   res.json({
     mode: t.settings.messageMode,
     channel: t.settings.channel,
-    twilioConfigured: twilioConfigured(),
+    // which service delivers on the chosen channel: 'meta', 'twilio' or null (logged only)
+    provider: providerFor(t.settings.channel),
     usage: {
       month,
       sent: t.usage.month === month ? t.usage.messagesSent : 0,

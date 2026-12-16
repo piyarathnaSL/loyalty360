@@ -229,7 +229,7 @@ export default function Settings() {
         <Field label="Channel">
           <Seg value={s.channel} onChange={(v) => setS('channel', v)} options={[{ value: 'whatsapp', label: 'WhatsApp' }, { value: 'sms', label: 'SMS' }]} />
         </Field>
-        <Field label="Mode" hint="Demo logs messages without sending. Live sends through Twilio (keys set on the server).">
+        <Field label="Mode" hint="Demo logs messages without sending. Live sends WhatsApp through Meta's WhatsApp Cloud API (or Twilio), and SMS through Twilio. Keys are set on the server.">
           <Seg value={s.messageMode} onChange={(v) => setS('messageMode', v)} options={[{ value: 'demo', label: 'Demo' }, { value: 'live', label: 'Live' }]} />
         </Field>
       </Section>

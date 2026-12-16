@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express from 'express';
-import { config, polarConfigured, twilioConfigured } from './config.js';
+import { config, metaConfigured, polarConfigured, twilioConfigured } from './config.js';
 import { connectDb } from './db.js';
 import { requireAuth, requireRole, requireTenant } from './middleware/auth.js';
 import { User } from './models/index.js';
@@ -34,7 +34,7 @@ app.use('/api/webhooks', express.raw({ type: '*/*', limit: '1mb' }), webhookRout
 app.use(express.json({ limit: '200kb' }));
 
 app.get('/api/health', (_req, res) =>
-  res.json({ ok: true, polar: polarConfigured() ? 'sandbox' : 'demo', twilio: twilioConfigured() ? 'live' : 'demo' }),
+  res.json({ ok: true, polar: polarConfigured() ? 'sandbox' : 'demo', twilio: twilioConfigured() ? 'live' : 'demo', whatsappMeta: metaConfigured() ? 'live' : 'demo' }),
 );
 app.use('/api/auth', authRoutes);
 app.use('/api/public', publicRoutes);
@@ -95,5 +95,5 @@ startScheduler();
 startChangeStream();
 app.listen(config.port, () => {
   console.log(`Loyalty360 API on http://localhost:${config.port}`);
-  console.log(`Polar: ${polarConfigured() ? 'sandbox' : 'demo checkout'} | Twilio: ${twilioConfigured() ? 'configured' : 'demo mode'}`);
+  console.log(`Polar: ${polarConfigured() ? 'sandbox' : 'demo checkout'} | Twilio: ${twilioConfigured() ? 'configured' : 'demo mode'} | WhatsApp (Meta): ${metaConfigured() ? 'configured' : 'demo mode'}`);
 });

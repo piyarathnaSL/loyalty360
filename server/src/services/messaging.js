@@ -1,6 +1,7 @@
-// WhatsApp / SMS notifications through Twilio.
-// "demo" mode (or no Twilio keys) logs the message without sending it.
-import { config, twilioConfigured } from '../config.js';
+// WhatsApp / SMS notifications.
+// WhatsApp goes through Meta's WhatsApp Cloud API when its keys are set, otherwise Twilio.
+// SMS goes through Twilio. "demo" mode (or no keys) logs the message without sending it.
+import { config, providerFor } from '../config.js';
 import { Message, Tenant } from '../models/index.js';
 import { monthKey } from '../utils/dates.js';
 import { planOf } from './limits.js';
@@ -45,6 +46,34 @@ async function sendViaTwilio(channel, to, body) {
   return json.sid;
 }
 
+// Meta WhatsApp Cloud API. Phone numbers go without the leading +.
+// Free-form text only reaches people who messaged the business number in the last 24 hours;
+// a pre-approved template (used for the test message) reaches registered phones at any time.
+export async function sendViaMeta(to, body, { template } = {}) {
+  const { token, phoneNumberId, apiVersion } = config.meta;
+  const payload = template
+    ? { messaging_product: 'whatsapp', to: to.replace(/^\+/, ''), type: 'template', template: { name: template.name, language: { code: template.lang } } }
+    : { messaging_product: 'whatsapp', to: to.replace(/^\+/, ''), type: 'text', text: { body, preview_url: false } };
+  const res = await fetch(`https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(metaError(json.error) || `WhatsApp error ${res.status}`);
+  return json.messages?.[0]?.id;
+}
+
+// Turns Meta error codes into something a shop owner understands
+export function metaError(e) {
+  if (!e) return null;
+  const code = Number(e.code);
+  if (code === 131047) return 'Outside the 24-hour window: the customer must send a WhatsApp message to the business number first';
+  if (code === 131030) return 'This phone is not on the test number\'s allowed list (add it in Meta > WhatsApp > API Setup)';
+  if (code === 190) return 'WhatsApp access token expired: create a new one in Meta and update WHATSAPP_TOKEN';
+  return [e.title || e.message, e.error_data?.details].filter(Boolean).join(': ');
+}
+
 // Counts the message against the plan's monthly limit (atomic, so two messages
 // at the same time can't both squeeze past the limit).
 async function reserveQuota(tenant) {
@@ -76,14 +105,20 @@ export async function notify(tenant, customer, template, vars = {}, { force = fa
     if (!(await reserveQuota(tenant))) {
       return Message.create({ ...base, status: 'skipped', error: 'Monthly message limit reached for this plan' });
     }
-    if (tenant.settings.messageMode !== 'live' || !twilioConfigured()) {
+    const provider = providerFor(channel);
+    if (tenant.settings.messageMode !== 'live' || !provider) {
       return Message.create({ ...base, status: 'demo' });
     }
     try {
-      const sid = await sendViaTwilio(channel, customer.phone, body);
-      return Message.create({ ...base, status: 'sent', providerId: sid });
+      const useTemplate = provider === 'meta' && template === 'test';
+      if (useTemplate) base.body = `WhatsApp template "${config.meta.testTemplate}" (test message)`;
+      const id =
+        provider === 'meta'
+          ? await sendViaMeta(customer.phone, body, useTemplate ? { template: { name: config.meta.testTemplate, lang: config.meta.testTemplateLang } } : {})
+          : await sendViaTwilio(channel, customer.phone, body);
+      return Message.create({ ...base, provider, status: 'sent', providerId: id, statusAt: new Date() });
     } catch (err) {
-      return Message.create({ ...base, status: 'failed', error: err.message });
+      return Message.create({ ...base, provider, status: 'failed', error: err.message, statusAt: new Date() });
     }
   } catch (err) {
     console.error('notify failed:', err.message);

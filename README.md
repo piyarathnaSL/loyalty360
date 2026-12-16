@@ -11,7 +11,7 @@ and **subscription payments (Polar sandbox)**. Data is stored in **MongoDB**.
 | API | Node.js 20+, Express 5, JWT auth, node-cron |
 | Web | React 18 + Vite, Recharts, qrcode.react |
 | Payments | Polar (sandbox) checkout, subscription changes, signed webhooks |
-| Messages | Twilio WhatsApp sandbox / SMS (demo mode without keys) |
+| Messages | WhatsApp via Meta WhatsApp Cloud API (free test number) or Twilio; SMS via Twilio; demo mode without keys |
 
 ---
 
@@ -89,7 +89,10 @@ Webhooks can't reach `localhost`, so after checkout the Subscription page also c
 payment directly with the Polar API. Locally the plan still updates; online the webhook does it too
 (saved only once thanks to a unique index).
 
-### Twilio WhatsApp sandbox
+### WhatsApp through Meta (free, recommended in Sri Lanka)
+See [`docs/whatsapp-meta-setup.md`](docs/whatsapp-meta-setup.md). Set `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID`; the app then sends WhatsApp through Meta instead of Twilio.
+
+### Twilio WhatsApp sandbox (needs a paid account from Sri Lanka)
 1. Twilio Console → **Messaging → Try it out → Send a WhatsApp message**.
 2. From your phone, send the `join <code>` message to **+1 415 523 8886**.
 3. Put the SID and token in `.env`, then in the app: **Settings → WhatsApp/SMS → Live**.
@@ -229,7 +232,7 @@ loyalty360/
 | Messages | `GET /api/messages`, `POST /api/messages/test` |
 | Settings | `GET/PUT /api/settings`, `POST /api/settings/qr/regenerate`, `POST /api/settings/run-jobs`, `GET/POST/DELETE /api/settings/staff` |
 | Billing | `GET /api/billing`, `POST /api/billing/checkout`, `GET /api/billing/confirm`, `POST /api/billing/change`, `POST /api/billing/demo-pay` |
-| Webhooks | `POST /api/webhooks/polar` (signature checked) |
+| Webhooks | `POST /api/webhooks/polar` (signature checked), `GET/POST /api/webhooks/whatsapp` (Meta delivery status, signature checked) |
 | Admin | `GET /api/admin/overview`, `GET /api/admin/tenants`, `PATCH /api/admin/tenants/:id`, `POST /api/admin/run-jobs` |
 | Public | `GET /api/public/business/:slug`, `POST …/:slug/lookup`, `GET/POST /api/public/checkin/:token`, `POST /api/public/spin` |
 
@@ -240,6 +243,7 @@ loyalty360/
 * [`docs/code-map.md`](docs/code-map.md): which file and line answers each question.
 * [`docs/mongosh-viva.md`](docs/mongosh-viva.md): mongosh commands to run live against Atlas.
 * [`docs/viva-questions.md`](docs/viva-questions.md): likely questions with short answers.
+* [`docs/whatsapp-meta-setup.md`](docs/whatsapp-meta-setup.md): real WhatsApp messages for free through Meta (Twilio has no free trial in Sri Lanka).
 
 ## Fonts
 

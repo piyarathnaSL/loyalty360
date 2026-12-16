@@ -254,6 +254,7 @@ table.table { width: 100%; border-collapse: collapse; }
 /* ---------- badges ---------- */
 .badge { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); white-space: nowrap; color: var(--foreground); background: transparent; }
 .badge.green { color: var(--green); border-color: rgba(74, 222, 128, 0.25); background: rgba(74, 222, 128, 0.06); }
+.badge.gold { color: var(--gold-2); border-color: var(--gold-line); background: var(--gold-soft); }
 .badge.red { color: var(--red); border-color: rgba(248, 113, 113, 0.25); background: rgba(248, 113, 113, 0.06); }
 .badge.amber, .badge.violet { color: var(--gold); border-color: var(--gold-line); background: var(--gold-soft); }
 .badge.cyan, .badge.gray { color: var(--muted); border-color: var(--border); background: var(--muted-bg); }
